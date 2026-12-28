@@ -1,3 +1,4 @@
+
 name: Build MINECALL
 
 on:
@@ -23,13 +24,25 @@ jobs:
         run: |
           unzip -q MINECALL-0.9.1-source.zip -d source
 
+      - name: Fix Gradle version
+        shell: bash
+        run: |
+          WRAPPER=$(find source -type f -path '*/gradle/wrapper/gradle-wrapper.properties' | head -n 1)
+
+          if [ -z "$WRAPPER" ]; then
+            echo "ERROR: gradle-wrapper.properties not found"
+            exit 1
+          fi
+
+          sed -i 's#^distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.2.1-bin.zip#' "$WRAPPER"
+
       - name: Build MINECALL
         shell: bash
         run: |
           GRADLEW=$(find source -type f -name gradlew | head -n 1)
 
           if [ -z "$GRADLEW" ]; then
-            echo "Gradle wrapper not found in ZIP!"
+            echo "ERROR: gradlew not found"
             exit 1
           fi
 
