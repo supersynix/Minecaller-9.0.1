@@ -63,7 +63,7 @@ jobs:
           if "import net.minecraft.client.render.RenderPipelines;" not in s:
               s = s.replace(
                   "import net.minecraft.client.",
-                  "import net.minecraft.client.render.RenderPipelines;\nimport net.minecraft.client.",
+                  "import net.minecraft.client.gl.RenderPipelines;\nimport net.minecraft.client.",
                   1
               )
 
