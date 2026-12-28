@@ -20,32 +20,61 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Extract MINECALL source
-        run: |
-          unzip -q MINECALL-0.9.1-source.zip -d source
+      - name: Extract source
+        run: unzip -q MINECALL-0.9.1-source.zip -d source
 
       - name: Fix Gradle version
+        run: |
+          WRAPPER=$(find source -name gradle-wrapper.properties | head -n 1)
+          sed -i 's#^distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.2.1-bin.zip#' "$WRAPPER"
+
+      - name: Fix Minecraft 1.21.11 texture API
         shell: bash
         run: |
-          WRAPPER=$(find source -type f -path '*/gradle/wrapper/gradle-wrapper.properties' | head -n 1)
+          FILE=$(find source -name SkinCache.java | head -n 1)
 
-          if [ -z "$WRAPPER" ]; then
-            echo "ERROR: gradle-wrapper.properties not found"
+          if [ -z "$FILE" ]; then
+            echo "SkinCache.java not found!"
             exit 1
           fi
 
-          sed -i 's#^distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.2.1-bin.zip#' "$WRAPPER"
+          python3 - "$FILE" <<'PY'
+          import sys
+          from pathlib import Path
+
+          p = Path(sys.argv[1])
+          s = p.read_text()
+
+          old_constructor = "new NativeImageBackedTexture(image)"
+          new_constructor = 'new NativeImageBackedTexture(() -> "minecall_skin", image)'
+
+          old_draw = "ctx.drawTexture(tex, x, y, 0, 0, size, size, size, size);"
+          new_draw = "ctx.drawTexture(RenderPipelines.GUI_TEXTURED, tex, x, y, 0.0f, 0.0f, size, size, size, size);"
+
+          if old_constructor not in s:
+              raise SystemExit("Texture constructor pattern not found!")
+
+          if old_draw not in s:
+              raise SystemExit("Texture drawing pattern not found!")
+
+          s = s.replace(old_constructor, new_constructor, 1)
+          s = s.replace(old_draw, new_draw, 1)
+
+          if "import net.minecraft.client.render.RenderPipelines;" not in s:
+              s = s.replace(
+                  "import net.minecraft.client.",
+                  "import net.minecraft.client.render.RenderPipelines;\nimport net.minecraft.client.",
+                  1
+              )
+
+          p.write_text(s)
+          print("SkinCache API fixes applied.")
+          PY
 
       - name: Build MINECALL
         shell: bash
         run: |
-          GRADLEW=$(find source -type f -name gradlew | head -n 1)
-
-          if [ -z "$GRADLEW" ]; then
-            echo "ERROR: gradlew not found"
-            exit 1
-          fi
-
+          GRADLEW=$(find source -name gradlew | head -n 1)
           chmod +x "$GRADLEW"
           cd "$(dirname "$GRADLEW")"
           ./gradlew build --no-daemon
@@ -56,3 +85,5 @@ jobs:
           name: MINECALL-JAR
           path: source/**/build/libs/*.jar
           if-no-files-found: error
+
+
