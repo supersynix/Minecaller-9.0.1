@@ -12,9 +12,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Extract source zip if present
+      - name: Extract source zip
         run: |
-          ZIP=$(ls MINECALL*.zip 2>/dev/null | sort -V | tail -n 1)
+          ZIP=$(ls MINECALL*source.zip 2>/dev/null | sort -V | tail -n 1)
           if [ -n "$ZIP" ]; then echo "Using $ZIP"; unzip -qo "$ZIP" -d _src; fi
       - name: Build
         shell: bash
@@ -35,4 +35,3 @@ jobs:
           name: MINECALL-JAR
           path: '**/build/libs/*.jar'
           if-no-files-found: error
-
