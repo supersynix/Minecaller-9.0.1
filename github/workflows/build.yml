@@ -24,6 +24,8 @@ jobs:
           [ -n "$GRADLEW" ] || { echo "No gradlew found"; exit 1; }
           cd "$(dirname "$GRADLEW")"
           chmod +x gradlew
+          # Fabric Loom 1.14 needs Gradle 9.2 or newer
+          sed -i 's/gradle-[0-9.]*-bin/gradle-9.2.1-bin/' gradle/wrapper/gradle-wrapper.properties
           ./gradlew build --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
       - uses: actions/upload-artifact@v4
         if: always()
